@@ -1,0 +1,191 @@
+services:
+  redpanda:
+    image: redpandadata/redpanda:v24.2.10
+    container_name: bd5-redpanda
+    command:
+      - redpanda
+      - start
+      - --kafka-addr
+      - internal://0.0.0.0:9092,external://0.0.0.0:19092
+      - --advertise-kafka-addr
+      - internal://redpanda:9092,external://localhost:19092
+      - --rpc-addr
+      - redpanda:33145
+      - --advertise-rpc-addr
+      - redpanda:33145
+      - --smp
+      - "1"
+      - --memory
+      - 256M
+      - --reserve-memory
+      - 0M
+      - --overprovisioned
+      - --node-id
+      - "0"
+      - --check=false
+    ports:
+      - "19092:19092"
+      - "9644:9644"
+    mem_limit: 384m
+    healthcheck:
+      test: ["CMD-SHELL", "rpk cluster health --api-urls localhost:9644 | grep -q 'Healthy:.*true'"]
+      interval: 5s
+      timeout: 5s
+      retries: 15
+
+  kafka-init:
+    image: redpandadata/redpanda:v24.2.10
+    container_name: bd5-kafka-init
+    depends_on:
+      redpanda:
+        condition: service_healthy
+    environment:
+      KAFKA_BOOTSTRAP: redpanda:9092
+    volumes:
+      - ./kafka/topics/init.sh:/init.sh:ro
+    entrypoint: ["/bin/sh", "/init.sh"]
+    mem_limit: 128m
+    restart: "no"
+
+  redis:
+    image: redis:6.2-alpine
+    container_name: bd5-redis
+    command: ["redis-server", "--maxmemory", "64mb", "--maxmemory-policy", "allkeys-lru", "--save", ""]
+    ports:
+      - "6379:6379"
+    mem_limit: 96m
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  model-server:
+    build:
+      context: .
+      dockerfile: model_server/Dockerfile
+    container_name: bd5-model-server
+    depends_on:
+      redis:
+        condition: service_healthy
+    environment:
+      REDIS_HOST: redis
+      REDIS_PORT: "6379"
+      CACHE_ENABLED: "1"
+      CACHE_TTL_SEC: "60"
+    ports:
+      - "8000:8000"
+    mem_limit: 256m
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://localhost:8000/health', timeout=2)\""]
+      interval: 5s
+      timeout: 3s
+      retries: 15
+
+  flink-jobmanager:
+    build:
+      context: .
+      dockerfile: flink/jobmanager/Dockerfile
+    container_name: bd5-flink-jm
+    depends_on:
+      kafka-init:
+        condition: service_completed_successfully
+      model-server:
+        condition: service_healthy
+    command: ["standalone-job", "--job-classname", "ru.kemsu.streaming.RecommendationJob"]
+    environment:
+      FLINK_PROPERTIES: |
+        jobmanager.rpc.address: flink-jobmanager
+      KAFKA_BOOTSTRAP: redpanda:9092
+      MODEL_SERVER_URL: http://model-server:8000/predict
+      FLINK_PARALLELISM: "2"
+      WATERMARK_DELAY_SEC: "5"
+      WINDOW_SIZE_SEC: "10"
+      ALLOWED_LATENESS_SEC: "15"
+      STATE_TTL_HOURS: "24"
+    ports:
+      - "8081:8081"
+      - "9250:9250"
+    volumes:
+      - flink-checkpoints:/opt/flink/checkpoints
+    mem_limit: 512m
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:8081/overview >/dev/null"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  flink-taskmanager:
+    build:
+      context: .
+      dockerfile: flink/taskmanager/Dockerfile
+    container_name: bd5-flink-tm
+    depends_on:
+      flink-jobmanager:
+        condition: service_healthy
+    command: ["taskmanager"]
+    environment:
+      FLINK_PROPERTIES: |
+        jobmanager.rpc.address: flink-jobmanager
+      KAFKA_BOOTSTRAP: redpanda:9092
+      MODEL_SERVER_URL: http://model-server:8000/predict
+    volumes:
+      - flink-checkpoints:/opt/flink/checkpoints
+    mem_limit: 640m
+    restart: on-failure
+
+  prometheus:
+    image: prom/prometheus:v2.54.1
+    container_name: bd5-prometheus
+    depends_on:
+      - model-server
+      - redpanda
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.retention.time=2h
+      - --storage.tsdb.path=/prometheus
+    volumes:
+      - ./monitoring/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./monitoring/prometheus/alerts.yml:/etc/prometheus/alerts.yml:ro
+    ports:
+      - "9090:9090"
+    mem_limit: 192m
+
+  grafana:
+    image: grafana/grafana-oss:11.2.2
+    container_name: bd5-grafana
+    depends_on:
+      - prometheus
+    environment:
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: "Admin"
+      GF_AUTH_DISABLE_LOGIN_FORM: "true"
+      GF_USERS_DEFAULT_THEME: "light"
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: "/var/lib/grafana/dashboards/streaming.json"
+    volumes:
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    ports:
+      - "3000:3000"
+    mem_limit: 256m
+
+  load-generator:
+    build:
+      context: .
+      dockerfile: load_generator/Dockerfile
+    container_name: bd5-load-generator
+    depends_on:
+      kafka-init:
+        condition: service_completed_successfully
+      flink-jobmanager:
+        condition: service_healthy
+    environment:
+      KAFKA_BOOTSTRAP: redpanda:9092
+      KAFKA_TOPIC: clickstream-events
+      GEN_MODE: steady
+      RATE_EPS: "10"
+    mem_limit: 128m
+    restart: unless-stopped
+
+volumes:
+  flink-checkpoints:

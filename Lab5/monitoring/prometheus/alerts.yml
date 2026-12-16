@@ -1,0 +1,51 @@
+groups:
+  - name: streaming_performance
+    rules:
+      - alert: HighKafkaLag
+        expr: kafka_consumergroup_lag > 1000
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Высокий lag в Kafka"
+          description: "Lag для {{ $labels.consumergroup }} превысил 1000 сообщений"
+
+      - alert: HighEndToEndLatencyP95
+        expr: streaming_e2e_p95_ms > 75
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Нарушен SLA задержки p95 (< 75 мс)"
+          description: "Текущая задержка p95={{ $value }} мс превышает порог 75 мс для варианта 5"
+
+  - name: data_quality
+    rules:
+      - alert: HighLateDataRatio
+        expr: streaming_late_data_ratio > 0.05
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Высокая доля late-arriving данных"
+          description: "Доля опоздавших событий {{ $value }} превышает 5%"
+
+      - alert: HighDataDrift
+        expr: data_drift_score > 0.2
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Обнаружен data drift"
+          description: "Максимальный PSI={{ $value }} превысил порог 0.2"
+
+  - name: flink_state_health
+    rules:
+      - alert: LongCheckpointDuration
+        expr: flink_jobmanager_job_lastCheckpointDuration > 30000
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Слишком долгий checkpoint Flink"
+          description: "Длительность последнего checkpoint превысила 30 секунд"

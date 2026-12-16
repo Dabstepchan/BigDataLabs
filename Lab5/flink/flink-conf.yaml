@@ -1,0 +1,42 @@
+jobmanager.rpc.address: flink-jobmanager
+jobmanager.rpc.port: 6123
+jobmanager.memory.process.size: 448m
+jobmanager.memory.jvm-metaspace.size: 128m
+jobmanager.memory.jvm-overhead.min: 64m
+jobmanager.memory.jvm-overhead.max: 96m
+jobmanager.memory.off-heap.size: 64m
+
+taskmanager.memory.process.size: 576m
+taskmanager.memory.jvm-metaspace.size: 128m
+taskmanager.memory.jvm-overhead.min: 64m
+taskmanager.memory.jvm-overhead.max: 96m
+taskmanager.memory.managed.size: 32m
+taskmanager.memory.network.min: 32m
+taskmanager.memory.network.max: 64m
+taskmanager.memory.framework.off-heap.size: 32m
+taskmanager.numberOfTaskSlots: 2
+parallelism.default: 2
+execution.buffer-timeout: 5 ms
+env.java.opts.all: --add-opens=java.base/java.util=ALL-UNNAMED --add-opens=java.base/java.lang=ALL-UNNAMED
+
+rest.port: 8081
+rest.bind-address: 0.0.0.0
+
+state.backend.type: hashmap
+state.checkpoints.dir: file:///opt/flink/checkpoints
+execution.checkpointing.interval: 5000
+execution.checkpointing.mode: EXACTLY_ONCE
+execution.checkpointing.min-pause: 1000
+execution.checkpointing.timeout: 60000
+execution.checkpointing.max-concurrent-checkpoints: 1
+execution.checkpointing.tolerable-failed-checkpoints: 3
+
+restart-strategy: exponential-delay
+restart-strategy.exponential-delay.initial-backoff: 1 s
+restart-strategy.exponential-delay.max-backoff: 15 s
+restart-strategy.exponential-delay.backoff-multiplier: 2.0
+restart-strategy.exponential-delay.reset-backoff-threshold: 2 min
+restart-strategy.exponential-delay.jitter-factor: 0.1
+
+metrics.reporter.prom.factory.class: org.apache.flink.metrics.prometheus.PrometheusReporterFactory
+metrics.reporter.prom.port: 9250

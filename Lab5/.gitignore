@@ -1,0 +1,5 @@
+work/
+__pycache__/
+*.pyc
+data/train_pairs.parquet
+data/test_pairs.parquet

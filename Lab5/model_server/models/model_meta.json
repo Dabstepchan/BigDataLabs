@@ -1,0 +1,158 @@
+{
+  "model_version": "reco_ranker:gboost_v1",
+  "best_model": "gboost_v1",
+  "mlflow_run_id": "ffcf236d10f145359c57f464b4fb006f",
+  "feature_names": [
+    "price",
+    "hour",
+    "u_views",
+    "u_carts",
+    "u_avg_price",
+    "u_cart_rate",
+    "p_views",
+    "p_cart_rate",
+    "price_ratio",
+    "session_velocity"
+  ],
+  "global_cart_rate": 0.020262,
+  "prior_views": 20.0,
+  "cold_user_share_test": 0.5517,
+  "heuristic_baseline": {
+    "roc_auc": 0.72819,
+    "base_ctr": 0.04092,
+    "top20_ctr": 0.1055,
+    "ctr_lift_pct": 157.79
+  },
+  "candidates": {
+    "logreg_v1": {
+      "mlflow_run_id": "3b1d688a09e148728df3ae6420d47ae9",
+      "roc_auc": 0.75717,
+      "pr_auc": 0.15628,
+      "f1_top20": 0.18809,
+      "warm_user_auc": 0.77143,
+      "cold_user_auc": 0.74431,
+      "cold_ctr_lift_pct": 174.11,
+      "base_ctr": 0.04092,
+      "top20_ctr": 0.1133,
+      "ctr_lift_pct": 176.85,
+      "onnx_max_diff": 8.940696716308594e-08,
+      "onnx_size_kb": 0.64,
+      "fit_sec": 0.084,
+      "bench": {
+        "sklearn_single_p50_ms": 0.2979,
+        "sklearn_single_p95_ms": 0.4272,
+        "onnx_single_p50_ms": 0.0093,
+        "onnx_single_p95_ms": 0.0232,
+        "onnx_single_p99_ms": 0.0407,
+        "onnx_batch32_p95_ms": 0.0278,
+        "onnx_batch32_per_item_ms": 0.00087,
+        "speedup_p95_x": 18.41
+      }
+    },
+    "gboost_v1": {
+      "mlflow_run_id": "ffcf236d10f145359c57f464b4fb006f",
+      "roc_auc": 0.76666,
+      "pr_auc": 0.15756,
+      "f1_top20": 0.18839,
+      "warm_user_auc": 0.78517,
+      "cold_user_auc": 0.75317,
+      "cold_ctr_lift_pct": 162.37,
+      "base_ctr": 0.04092,
+      "top20_ctr": 0.11354,
+      "ctr_lift_pct": 177.44,
+      "onnx_max_diff": 8.445246550692342e-08,
+      "onnx_size_kb": 24.62,
+      "fit_sec": 1.991,
+      "bench": {
+        "sklearn_single_p50_ms": 0.2997,
+        "sklearn_single_p95_ms": 0.4164,
+        "onnx_single_p50_ms": 0.0096,
+        "onnx_single_p95_ms": 0.0111,
+        "onnx_single_p99_ms": 0.0215,
+        "onnx_batch32_p95_ms": 0.0431,
+        "onnx_batch32_per_item_ms": 0.00135,
+        "speedup_p95_x": 37.42
+      }
+    }
+  },
+  "reference_quantiles": {
+    "price": [
+      0.83,
+      28.55,
+      50.55,
+      77.22,
+      118.256,
+      158.56,
+      221.88,
+      307.83,
+      463.02,
+      810.52,
+      2574.07
+    ],
+    "hour": [
+      0.0,
+      4.0,
+      6.0,
+      8.0,
+      9.0,
+      11.0,
+      13.0,
+      15.0,
+      17.0,
+      18.0,
+      23.0
+    ],
+    "u_views": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      2.0,
+      6.0,
+      14.0,
+      33.0,
+      488.0
+    ],
+    "p_cart_rate": [
+      6e-05,
+      0.000683,
+      0.001641,
+      0.003268,
+      0.005946,
+      0.010391,
+      0.015621,
+      0.02344,
+      0.047044,
+      0.066224,
+      0.396393
+    ],
+    "price_ratio": [
+      0.001589,
+      0.32371,
+      0.766682,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.527169,
+      187.818323
+    ],
+    "session_velocity": [
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      2.0,
+      3.0,
+      4.0,
+      6.0,
+      9.0,
+      15.0,
+      105.0
+    ]
+  }
+}

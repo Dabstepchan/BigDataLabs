@@ -1,0 +1,107 @@
+{
+  "uid": "bd5-streaming-reco",
+  "title": "BigData Lab 5 - Потоковая рекомендательная система (вариант 5)",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "5s",
+  "time": { "from": "now-15m", "to": "now" },
+  "panels": [
+    {
+      "id": 1,
+      "type": "timeseries",
+      "title": "Панель 1: Состояние потока - Задержка обработки (p50, p95, p99, SLA < 75 мс)",
+      "datasource": { "type": "prometheus", "uid": "Prometheus" },
+      "gridPos": { "x": 0, "y": 0, "w": 12, "h": 8 },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "red", "value": 75 }
+            ]
+          },
+          "custom": { "thresholdsStyle": { "mode": "line" } }
+        }
+      },
+      "targets": [
+        { "expr": "streaming_e2e_p50_ms", "legendFormat": "E2E p50 (ms)", "refId": "A" },
+        { "expr": "streaming_e2e_p95_ms", "legendFormat": "E2E p95 (ms)", "refId": "B" },
+        { "expr": "streaming_e2e_p99_ms", "legendFormat": "E2E p99 (ms)", "refId": "C" },
+        { "expr": "histogram_quantile(0.95, sum(rate(model_inference_latency_ms_bucket[1m])) by (le))", "legendFormat": "Model Server p95 (ms)", "refId": "D" }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "timeseries",
+      "title": "Панель 1: Состояние потока - Kafka Lag и Throughput (событий/сек)",
+      "datasource": { "type": "prometheus", "uid": "Prometheus" },
+      "gridPos": { "x": 12, "y": 0, "w": 12, "h": 8 },
+      "targets": [
+        { "expr": "kafka_consumergroup_lag", "legendFormat": "Kafka Consumer Lag", "refId": "A" },
+        { "expr": "sum(rate(model_requests_total[30s]))", "legendFormat": "Model Throughput (req/s)", "refId": "B" },
+        { "expr": "sum(rate(flink_taskmanager_job_task_operator_scored_events_total[30s]))", "legendFormat": "Flink Scored (ev/s)", "refId": "C" }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "timeseries",
+      "title": "Панель 2: Качество данных - Data Drift (PSI, порог 0.2)",
+      "datasource": { "type": "prometheus", "uid": "Prometheus" },
+      "gridPos": { "x": 0, "y": 8, "w": 12, "h": 8 },
+      "fieldConfig": {
+        "defaults": {
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "orange", "value": 0.1 },
+              { "color": "red", "value": 0.2 }
+            ]
+          },
+          "custom": { "thresholdsStyle": { "mode": "line" } }
+        }
+      },
+      "targets": [
+        { "expr": "data_drift_score", "legendFormat": "Max PSI", "refId": "A" },
+        { "expr": "data_drift_psi", "legendFormat": "PSI {{feature}}", "refId": "B" }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "timeseries",
+      "title": "Панель 2: Качество данных - Late-arriving, DLQ и холодный старт",
+      "datasource": { "type": "prometheus", "uid": "Prometheus" },
+      "gridPos": { "x": 12, "y": 8, "w": 12, "h": 8 },
+      "targets": [
+        { "expr": "streaming_late_data_ratio * 100", "legendFormat": "Late Data (%)", "refId": "A" },
+        { "expr": "sum(flink_taskmanager_job_task_operator_dlq_events_total)", "legendFormat": "DLQ Events (total)", "refId": "B" },
+        { "expr": "sum(model_cold_start_total{entity=\"user\"})", "legendFormat": "Cold Users (total)", "refId": "C" }
+      ]
+    },
+    {
+      "id": 5,
+      "type": "timeseries",
+      "title": "Панель 3: Состояние State - Длительность и число Checkpoints (Flink)",
+      "datasource": { "type": "prometheus", "uid": "Prometheus" },
+      "gridPos": { "x": 0, "y": 16, "w": 12, "h": 8 },
+      "targets": [
+        { "expr": "flink_jobmanager_job_lastCheckpointDuration", "legendFormat": "Last Checkpoint Duration (ms)", "refId": "A" },
+        { "expr": "flink_jobmanager_job_numberOfCompletedCheckpoints", "legendFormat": "Completed Checkpoints", "refId": "B" }
+      ]
+    },
+    {
+      "id": 6,
+      "type": "timeseries",
+      "title": "Панель 3: Состояние State - Размер State и память Flink TaskManager",
+      "datasource": { "type": "prometheus", "uid": "Prometheus" },
+      "gridPos": { "x": 12, "y": 16, "w": 12, "h": 8 },
+      "fieldConfig": { "defaults": { "unit": "bytes" } },
+      "targets": [
+        { "expr": "flink_jobmanager_job_lastCheckpointSize", "legendFormat": "Last Checkpoint State Size", "refId": "A" },
+        { "expr": "flink_taskmanager_Status_JVM_Memory_Heap_Used", "legendFormat": "TM JVM Heap Used", "refId": "B" }
+      ]
+    }
+  ]
+}
